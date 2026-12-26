@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A multiplayer castle-battle game for practising grade 3 maths",
+  "description": "A multiplayer castle-battle game for practising basic math and logic",
   "engines": {
     "node": ">=20.19"
   },

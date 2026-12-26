@@ -1,6 +1,6 @@
 # Count Cannon
 
-A castle-battle game for practising grade 3 maths. Answer a question to load your cannon, then aim and
+A castle-battle game for practising basic math and logic. Answer a question to load your cannon, then aim and
 fire at the other castle. Break the walls, hit the four targets round the tower, and
 knock down the enemy cannon.
 Play against another person online or against the computer.
