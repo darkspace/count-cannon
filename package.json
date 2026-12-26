@@ -1,0 +1,33 @@
+{
+  "name": "count-cannon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A multiplayer castle-battle game for practising grade 3 maths",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "tsx watch --include 'shared/**' --include 'server/**' server/index.ts --dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "simulate": "tsx test/simulate.ts",
+    "build": "npm run typecheck && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
