@@ -2,6 +2,7 @@
   "name": "count-cannon",
   "version": "1.0.0",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "A multiplayer castle-battle game for practising basic math and logic",
   "engines": {

@@ -5,6 +5,9 @@ fire at the other castle. Break the walls, hit the four targets round the tower,
 knock down the enemy cannon.
 Play against another person online or against the computer.
 
+This is the multiplayer version, which needs its own server. A version against the computer only is on the `solo` branch.
+**Play that one online: https://darkspace.github.io/count-cannon/**
+
 ## Run it
 
 Needs Node.js 20.19 or newer.
@@ -104,3 +107,8 @@ their pictures are short codes (`shared/tiles.ts`) that the client draws.
 ```bash
 npm test
 ```
+
+## License
+
+Free to use, change and share for any noncommercial purpose, including at home and in schools. Selling it or using it
+commercially is not allowed. The full terms are in [LICENSE.md](LICENSE.md) (PolyForm Noncommercial 1.0.0).
