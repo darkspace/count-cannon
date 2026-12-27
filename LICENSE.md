@@ -1,4 +1,4 @@
-Required Notice: Copyright (c) 2026 darkspace (https://github.com/darkspace/count-cannon)
+Required Notice: Copyright (c) 2026 Kevin Bagnall (https://github.com/darkspace/count-cannon)
 
 # PolyForm Noncommercial License 1.0.0
 
