@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Simulation, initPhysics } from '../server/physics.ts';
+import { Simulation, initPhysics } from '../sim/physics.ts';
 import { solveAim, trajectoryPoint, aimDirection, muzzle } from '../shared/ballistics.ts';
 import { BALL_SPEED, CASTLE_X, POWER_SPEED, TICK_RATE, type Side } from '../shared/constants.ts';
 import { FIRST_BALL_ID, PIECES, SHAFT_ID, TARGET_IDS, wallBefore } from '../shared/castle.ts';

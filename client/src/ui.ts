@@ -4,6 +4,7 @@ import { TARGETS } from '../../shared/castle.ts';
 import type { Side } from '../../shared/constants.ts';
 import { brickText, drawVisual, drawTile } from './visuals.ts';
 import { TILE_CODE } from '../../shared/tiles.ts';
+import { edition } from './edition.ts';
 
 const TOPIC_NAMES: Record<Topic, string> = { times: 'Multiply & divide', addsub: 'Add & subtract', measure: 'Shapes, time & patterns', logic: 'Logic & pictures' };
 /** How good the computer is at the game. This does not change the player's questions. */
@@ -54,7 +55,7 @@ export class UI {
       <div id="panel" hidden></div>
       <div id="count" aria-live="assertive"></div>
       <div id="toast" role="status"></div>
-      <div id="offline" role="alert" hidden>Connection lost. Trying to get you back…</div>
+      <div id="lost" role="alert" hidden>${edition.text.lost}</div>
       <div id="tools"><button data-tool="music" aria-label="Music">♫</button><button data-tool="sound" aria-label="Sound effects">${speaker}</button><button data-tool="full" hidden></button><button data-tool="pause" aria-label="Pause" title="Pause (P)" aria-keyshortcuts="P" hidden>${bars}</button><button data-tool="leave" aria-label="Leave battle" hidden>✕</button></div>`;
     root.addEventListener('click', e => this.click(e));
     // Escape also leaves full screen, so follow the browser instead of counting clicks.
@@ -105,13 +106,13 @@ export class UI {
         <fieldset><legend>Your questions</legend><div class="chips three">${LEVELS.map(([l, name, note]) => `<button class="chip" data-level="${l}" aria-pressed="${l === me.level}">${name}<small>${note}</small></button>`).join('')}</div></fieldset>
         <fieldset><legend>Practise</legend><div class="chips two">${TOPICS.map(t => `<button class="chip" data-topic="${t}" aria-pressed="${me.topics.includes(t)}">${TOPIC_NAMES[t]}</button>`).join('')}</div></fieldset>
         <fieldset><legend>Play the computer – pick how tough it is</legend><div class="chips three">${SKILLS.map(([s, name, note]) => `<button class="go" data-cpu="${s}">${name}<small>${note}</small></button>`).join('')}</div></fieldset>
-        <fieldset><legend>Play a person online</legend>
+        ${edition.hasOnlinePlay ? `<fieldset><legend>Play a person online</legend>
           <div class="chips two"><button class="go blue" data-do="create">Invite a friend</button><button class="go blue" data-do="quick">Find anyone</button></div>
           <form class="row join"><label for="code">Got a code?</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="${esc(joinCode)}"><button class="go blue">Join</button></form>
-        </fieldset>
+        </fieldset>` : ''}
         <p class="error" role="alert"></p>
       </main>`;
-    this.$<HTMLFormElement>('.join').addEventListener('submit', e => {
+    this.root.querySelector('.join')?.addEventListener('submit', e => {
       e.preventDefault();
       const code = this.$<HTMLInputElement>('#code').value.trim().toUpperCase();
       if (code.length === 4) this.send({ t: 'join', me: this.me, code });
@@ -192,7 +193,7 @@ export class UI {
     this.toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
   }
 
-  offline(on: boolean) { this.$('#offline').hidden = !on; }
+  lost(on: boolean) { this.$('#lost').hidden = !on; }
 
   private panel(kind: string, html: string) {
     const p = this.$('#panel');
@@ -294,7 +295,7 @@ export class UI {
     d.innerHTML = '<h2>Paused</h2><p>The battle will wait for you.</p><div class="chips two"><button class="go" value="stay">Keep playing</button><button class="chip" value="go">Leave battle</button></div>';
     d.addEventListener('click', e => { const v = (e.target as HTMLElement).closest('button')?.value; if (v) d.close(v); });
     d.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.repeat) { e.stopPropagation(); d.close('stay'); } });
-    // Escape closes it too. The server then says when the battle is moving again.
+    // Escape closes it too. The battle then says when it is moving again.
     d.addEventListener('close', () => { d.remove(); if (d.returnValue === 'go') this.onLeave(); else this.send({ t: 'pause', on: false }); });
     this.root.append(d);
     d.showModal();

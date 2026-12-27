@@ -38,7 +38,7 @@ const splinter = new THREE.BoxGeometry(0.1, 0.62, 0.08), ball = new THREE.Sphere
 
 /**
  * A target bursting apart, in the target's own space: +x points out of the castle, towards the wall.
- * It is only for show, so it runs here rather than on the server, at whatever speed it is told to.
+ * It is only for show, so it runs here rather than in the battle, at whatever speed it is told to.
  */
 class Burst {
   readonly root = new THREE.Group();
@@ -106,7 +106,7 @@ class Burst {
 
 interface Replay {
   piece: number; ball: number; last: boolean;
-  /** Seconds on the server's clock: now showing, and when the ball struck. */
+  /** Seconds on the battle's clock: now showing, and when the ball struck. */
   t: number; struck: number;
   /** The ball's path in the castle's turning frame. The real one keeps growing as the replay runs. */
   path: TrailPoint[]; strike: Vec3;

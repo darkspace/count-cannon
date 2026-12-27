@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
 import { Lobby } from '../server/lobby.ts';
-import { initPhysics } from '../server/physics.ts';
+import { initPhysics } from '../sim/physics.ts';
 import { TICK_RATE } from '../shared/constants.ts';
 import { Bot } from './bot.ts';
 

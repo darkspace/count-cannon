@@ -5,12 +5,14 @@
 import WebSocket from 'ws';
 import { BASE_HEIGHT, PIECES, TARGET_IDS } from '../shared/castle.ts';
 import { BALL_SPEED, PIVOT_ABOVE_SHAFT_BOTTOM, POWER_SPEED, type Side } from '../shared/constants.ts';
-import type { ClientMessage, PlayerSettings, ServerMessage } from '../shared/protocol.ts';
+import type { ClientMessage, PlayerSettings, ServerMessage, Welcome } from '../shared/protocol.ts';
 import { aimAt, castleX, faceOn, nearestTurn } from '../shared/spin.ts';
+
+type Message = ServerMessage | Welcome;
 
 export class Bot {
   ws!: WebSocket;
-  log: ServerMessage[] = [];
+  log: Message[] = [];
   snapshots = 0;
   token = '';
   side: Side = 0;
@@ -29,14 +31,14 @@ export class Bot {
 
   async connect() {
     this.ws = new WebSocket(this.url);
-    this.ws.on('message', (data, binary) => { if (binary) this.onSnapshot(data as Buffer); else this.receive(JSON.parse(String(data)) as ServerMessage); });
+    this.ws.on('message', (data, binary) => { if (binary) this.onSnapshot([(data as Buffer).readFloatBE(4), (data as Buffer).readFloatBE(8)]); else this.receive(JSON.parse(String(data)) as Message); });
     await new Promise((ok, fail) => { this.ws.once('open', ok); this.ws.once('error', fail); });
     this.send({ t: 'hello', ...(this.token && { token: this.token }) });
     await this.until('welcome');
   }
   send(m: ClientMessage) { this.ws.send(JSON.stringify(m)); }
-  last<T extends ServerMessage['t']>(t: T) { return this.log.findLast(m => m.t === t) as Extract<ServerMessage, { t: T }> | undefined; }
-  async until<T extends ServerMessage['t']>(t: T, ms = 5000) {
+  last<T extends Message['t']>(t: T) { return this.log.findLast(m => m.t === t) as Extract<Message, { t: T }> | undefined; }
+  async until<T extends Message['t']>(t: T, ms = 5000) {
     const end = Date.now() + ms;
     while (!this.last(t)) {
       if (Date.now() > end) throw new Error(`No "${t}" message arrived`);
@@ -45,16 +47,16 @@ export class Bot {
     return this.last(t)!;
   }
 
-  private onSnapshot(data: Buffer) {
+  protected onSnapshot(angles: [number, number]) {
     this.snapshots++;
-    this.angles = [data.readFloatBE(4), data.readFloatBE(8)];
+    this.angles = angles;
     if (this.aiming) this.fireWhenReady();
     const due = this.waiting.filter(w => w.at <= this.snapshots);
     this.waiting = this.waiting.filter(w => w.at > this.snapshots);
     for (const w of due) w.f();
   }
 
-  private receive(m: ServerMessage) {
+  protected receive(m: Message) {
     this.log.push(m);
     if (m.t === 'welcome') this.token = m.token;
     if (m.t === 'start') { this.side = m.side; this.aiming = this.power = false; this.down.clear(); }

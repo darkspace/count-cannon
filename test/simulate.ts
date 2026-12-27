@@ -1,5 +1,5 @@
 /** Plays shots at a castle and reports how it holds up. Usage: tsx test/simulate.ts <stable|wall|duel> [seed] [sigma] [json tuning] */
-import { Simulation, TUNING, initPhysics } from '../server/physics.ts';
+import { Simulation, TUNING, initPhysics } from '../sim/physics.ts';
 import { solveAim } from '../shared/ballistics.ts';
 import { CASTLE_X, TICK_RATE } from '../shared/constants.ts';
 import { PIECES } from '../shared/castle.ts';

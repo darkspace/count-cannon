@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { QuestionPicker, isCorrect, makeQuestion, toHint, toView } from '../server/questions.ts';
-import { LOGIC } from '../server/logic.ts';
+import { QuestionPicker, isCorrect, makeQuestion, toHint, toView } from '../sim/questions.ts';
+import { LOGIC } from '../sim/logic.ts';
 import { MAX_ANSWER, TOPICS, type Level, type Visual } from '../shared/protocol.ts';
 
 const each = (n: number, f: (q: ReturnType<typeof makeQuestion>, level: Level) => void) => {

@@ -77,7 +77,7 @@ export interface Turret {
   loaded: boolean; glow: number; metal: THREE.MeshStandardMaterial;
 }
 
-/** Draws both castles, the turrets and the cannonballs, following the server's physics. */
+/** Draws both castles, the turrets and the cannonballs, following the battle's physics. */
 export class Castles {
   readonly turrets: [Turret, Turret];
   /** Fires when something heavy that was falling stops: position, fall speed, rough size. */
@@ -234,7 +234,7 @@ export class Castles {
       parent?.add(o);
       return o;
     };
-    // The root sits at the shaft's centre of mass, where the server reports it. +x faces the enemy.
+    // The root sits at the shaft's centre of mass, where the battle reports it. +x faces the enemy.
     const root = new THREE.Group();
     const bottom = -SHAFT_HEIGHT / 2, top = SHAFT_HEIGHT / 2;
     const stone = this.stone.clone();
@@ -312,7 +312,7 @@ export class Castles {
     return { root, pitch, barrel, hero, arms, robotParts: [robot], knightParts: [knight], aim: 0.04, shown: 0.04, recoil: 0, cheer: 0, loaded: false, glow: 0, metal };
   }
 
-  // --- State from the server ---
+  // --- State from the battle ---
 
   reset() {
     this.tracks.clear();
@@ -340,7 +340,7 @@ export class Castles {
     for (const t of this.turrets ?? []) { t.recoil = 0; t.cheer = 0; t.loaded = false; t.glow = 0; }
   }
 
-  /** How far a castle was turned at a time on the server's clock. */
+  /** How far a castle was turned at a time on the battle's clock. */
   angleAt(side: Side, t: number): number {
     const i = this.turns.findLastIndex(s => s.t <= t), a = this.turns[Math.max(0, i)], b = this.turns[i + 1];
     if (!a) return 0;

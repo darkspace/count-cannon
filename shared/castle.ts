@@ -99,7 +99,7 @@ function buildCastle(side: Side, firstId: number): Piece[] {
 }
 
 const left = buildCastle(0, 0);
-/** Every piece of both castles. `PIECES[i].id === i`, on the server and on every client. */
+/** Every piece of both castles. `PIECES[i].id === i`, in the battle and on every page. */
 export const PIECES: readonly Piece[] = [...left, ...buildCastle(1, left.length)];
 const idOf = (side: Side, kind: PieceKind) => PIECES.find(p => p.kind === kind && p.side === side)!.id;
 export const PLINTH_ID: Record<Side, number> = { 0: idOf(0, 'plinth'), 1: idOf(1, 'plinth') };

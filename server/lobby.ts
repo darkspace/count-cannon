@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { RECONNECT_GRACE_MS, type Side } from '../shared/constants.ts';
-import { isAllowedName, randomName } from '../shared/names.ts';
-import { MAX_ANSWER, TOPICS, type ClientMessage, type CpuSkill, type Level, type PlayerSettings, type ServerMessage, type Topic } from '../shared/protocol.ts';
-import { Match, type Seat } from './match.ts';
+import type { ClientMessage, CpuSkill, PlayerSettings, ServerMessage, Welcome } from '../shared/protocol.ts';
+import { CPU_SEAT, Match, type Seat } from '../sim/match.ts';
+import { cleanSettings, cleanSkill } from '../sim/settings.ts';
 
 const MAX_MATCHES = Number(process.env.MAX_MATCHES ?? 25);
 /** Someone waiting may switch apps to share their code, which drops the socket on many tablets. */
@@ -13,6 +13,7 @@ const MAX_MESSAGES_PER_SECOND = 60;
 const CODE_LETTERS = 'BCDFGHJKMPQRTVWXY';
 
 interface Session extends Seat {
+  send(message: ServerMessage | Welcome): void;
   token: string;
   ws: WebSocket | null;
   settings: PlayerSettings | null;
@@ -69,7 +70,7 @@ export class Lobby {
     const session: Session = {
       token: randomBytes(18).toString('base64url'), ws, settings: null, game: null, side: 0, waiting: null,
       dropTimer: undefined, badCodes: 0, budget: MAX_MESSAGES_PER_SECOND, budgetAt: Date.now(),
-      send(message: ServerMessage) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(message)); },
+      send(message) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(message)); },
       sendBinary(data: Uint8Array) {
         // Skip frames for a connection that cannot keep up, rather than queueing them without limit.
         if (this.ws?.readyState === 1 && this.ws.bufferedAmount < 1_000_000) this.ws.send(data);
@@ -81,14 +82,10 @@ export class Lobby {
   }
 
   private handle(s: Session, msg: ClientMessage) {
-    const match = s.game?.match;
     switch (msg.t) {
-      case 'cpu': {
-        if (!this.prepare(s, msg.me)) return;
-        const skill = (['easy', 'medium', 'hard'] as const).find(k => k === msg.skill) ?? 'easy';
-        this.startGame([s], skill);
+      case 'cpu':
+        if (this.prepare(s, msg.me)) this.startGame([s], cleanSkill(msg.skill));
         return;
-      }
       case 'quick':
         if (!this.prepare(s, msg.me)) return;
         s.waiting = {};
@@ -119,17 +116,8 @@ export class Lobby {
         return;
       }
       case 'leave': this.leave(s); return;
-      case 'answer':
-        if (typeof msg.value === 'string' && msg.value.length <= MAX_ANSWER) match?.answer(s.side, msg.id, msg.value);
-        return;
-      case 'hint': match?.hint(s.side, msg.id); return;
-      case 'aim':
-      case 'fire':
-        if (Number.isFinite(msg.pitch)) match?.[msg.t](s.side, msg.pitch);
-        return;
-      case 'turn': if (Number.isFinite(msg.angle)) match?.turn(s.side, msg.angle); return;
-      case 'pause': match?.pause(s.side, msg.on === true); return;
       case 'rematch': this.rematch(s); return;
+      default: s.game?.match.handle(s.side, msg);
     }
   }
 
@@ -154,9 +142,8 @@ export class Lobby {
   }
 
   private startGame(sessions: Session[], skill: CpuSkill | null) {
-    const cpuSeat: Seat = { settings: null, send() {}, sendBinary() {} };
     sessions.forEach((s, i) => { s.side = i as Side; });
-    const match = new Match([sessions[0]!, sessions[1] ?? cpuSeat], skill);
+    const match = new Match([sessions[0]!, sessions[1] ?? CPU_SEAT], skill);
     const game: Game = { match, sessions, skill, rematch: new Set() };
     this.games.add(game);
     for (const s of sessions) {
@@ -216,13 +203,4 @@ function withinBudget(s: Session): boolean {
   s.budget = Math.min(MAX_MESSAGES_PER_SECOND, s.budget + ((now - s.budgetAt) / 1000) * MAX_MESSAGES_PER_SECOND);
   s.budgetAt = now;
   return --s.budget >= 0;
-}
-
-function cleanSettings(me: Partial<PlayerSettings> | undefined): PlayerSettings {
-  const topics = TOPICS.filter((t: Topic) => Array.isArray(me?.topics) && me.topics.includes(t));
-  return {
-    name: isAllowedName(me?.name) ? me.name : randomName(),
-    level: ([1, 2, 3] as Level[]).find(l => l === me?.level) ?? 2,
-    topics: topics.length ? topics : [...TOPICS],
-  };
 }

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Match, type Seat } from '../server/match.ts';
-import { initPhysics } from '../server/physics.ts';
+import { Match, type Seat } from '../sim/match.ts';
+import { initPhysics } from '../sim/physics.ts';
 import { PIECES } from '../shared/castle.ts';
 import { aimAt } from '../shared/spin.ts';
 import { BALL_SPEED, POWER_SPEED, TICK_RATE } from '../shared/constants.ts';

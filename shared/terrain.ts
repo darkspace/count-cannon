@@ -16,7 +16,7 @@ export function plateauDistance(x: number, z: number): number {
   return Math.max(0, Math.hypot(Math.abs(x) - CASTLE_X, z) - PLATEAU_RADIUS);
 }
 
-/** Ground height, shared by the server's collision mesh and the client's landscape. */
+/** Ground height, shared by the physics and the landscape that is drawn. */
 export function terrainHeight(x: number, z: number): number {
   const d = plateauDistance(x, z);
   if (d === 0) return PLATEAU_LEVEL;

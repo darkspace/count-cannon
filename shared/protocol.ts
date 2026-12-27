@@ -25,10 +25,10 @@ export type Visual =
   /** Numbers going into a machine and what comes out. */
   | { type: 'machine'; pairs: [number, number][]; ask: number };
 
-/** The server ignores answers longer than this. Picture answers are the longest, at about 25 letters. */
+/** Longer answers are ignored. Picture answers are the longest, at about 25 letters. */
 export const MAX_ANSWER = 40;
 
-/** What a player sees. The answer never leaves the server until the question is over. */
+/** What a player sees. The answer is not sent until the question is over. */
 export interface QuestionView {
   id: number;
   topic: Topic;
@@ -70,8 +70,10 @@ export type ClientMessage =
   | { t: 'pause'; on: boolean }
   | { t: 'rematch' };
 
+/** The server's answer to `hello`. The token gets a player back into the same battle after losing the connection. */
+export type Welcome = { t: 'welcome'; token: string; resumed: boolean };
+
 export type ServerMessage =
-  | { t: 'welcome'; token: string; resumed: boolean }
   | { t: 'waiting'; code?: string }
   | { t: 'error'; message: string }
   | { t: 'start'; side: Side; names: [string, string]; cpu: boolean; online: boolean; pitches: [number, number] }

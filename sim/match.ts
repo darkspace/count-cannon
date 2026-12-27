@@ -3,7 +3,7 @@ import {
 } from '../shared/constants.ts';
 import { straight } from '../shared/ballistics.ts';
 import {
-  encodeSnapshot, type CpuSkill, type Phase, type PlayerSettings, type PlayerStats, type ServerMessage,
+  MAX_ANSWER, encodeSnapshot, type ClientMessage, type CpuSkill, type Phase, type PlayerSettings, type PlayerStats, type ServerMessage,
 } from '../shared/protocol.ts';
 import { CPU_NAMES, Cpu } from './cpu.ts';
 import { Simulation } from './physics.ts';
@@ -15,6 +15,7 @@ export interface Seat {
   send(message: ServerMessage): void;
   sendBinary(data: Uint8Array): void;
 }
+export const CPU_SEAT: Seat = { settings: null, send() {}, sendBinary() {} };
 
 interface Player {
   seat: Seat;
@@ -95,6 +96,18 @@ export class Match {
   }
 
   // --- Player actions. Each is ignored unless it fits the player's current phase. ---
+
+  /** Does what a player's message asks. It comes from a browser, so nothing in it can be trusted. */
+  handle(side: Side, msg: ClientMessage) {
+    switch (msg.t) {
+      case 'answer': if (typeof msg.value === 'string' && msg.value.length <= MAX_ANSWER) this.answer(side, msg.id, msg.value); return;
+      case 'hint': this.hint(side, msg.id); return;
+      case 'aim':
+      case 'fire': if (Number.isFinite(msg.pitch)) this[msg.t](side, msg.pitch); return;
+      case 'turn': if (Number.isFinite(msg.angle)) this.turn(side, msg.angle); return;
+      case 'pause': this.pause(side, msg.on === true); return;
+    }
+  }
 
   answer(side: Side, id: number, value: string) {
     const p = this.players[side], q = p.question;

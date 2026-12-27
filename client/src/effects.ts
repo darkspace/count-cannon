@@ -6,7 +6,7 @@ const CHIPS = 160;
 
 interface Burst { count: number; color: number[]; size: number; grow: number; speed: number; up: number; life: number; gravity: number; drag: number; spread: number; alpha: number }
 
-/** Smoke, dust, splashes, confetti and stone chips. Purely for show; the server never sees them. */
+/** Smoke, dust, splashes, confetti and stone chips. Purely for show; the battle never sees them. */
 export class Effects {
   shake = 0;
   private p = { pos: new Float32Array(MAX * 3), vel: new Float32Array(MAX * 3), col: new Float32Array(MAX * 4), size: new Float32Array(MAX), info: new Float32Array(MAX * 6) };

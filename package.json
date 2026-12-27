@@ -4,17 +4,20 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
-  "description": "A multiplayer castle-battle game for practising basic math and logic",
+  "description": "A castle-battle game for practising basic math and logic, online or all in the browser",
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
-    "dev": "tsx watch --include 'shared/**' --include 'server/**' server/index.ts --dev",
-    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch --include 'shared/**' --include 'sim/**' --include 'server/**' server/index.ts --dev",
+    "dev:standalone": "vite --mode standalone --host",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.sim.json",
     "test": "vitest run",
     "simulate": "tsx test/simulate.ts",
     "build": "npm run typecheck && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
-    "start": "node dist/server.js"
+    "build:standalone": "npm run typecheck && vite build --mode standalone",
+    "start": "node dist/server.js",
+    "preview:standalone": "vite preview --mode standalone --host"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

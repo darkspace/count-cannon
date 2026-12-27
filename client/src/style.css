@@ -132,7 +132,7 @@ dd { font-weight: 700; color: var(--yellow); white-space: nowrap; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 /* Centred with margins: the build drops `translate` from a rule that also has `transform`. */
 #toast { position: absolute; top: calc(var(--top) + 84px); inset-inline: 0; margin-inline: auto; width: fit-content; text-wrap: balance; max-width: min(440px, 88vw); opacity: 0; transform: translateY(-10px); transition: .25s; } #toast.show { opacity: 1; transform: none; }
-#offline { position: absolute; top: 0; inset-inline: 0; padding: 12px; text-align: center; font-weight: 700; background: #8a1a0c; }
+#lost { position: absolute; top: 0; inset-inline: 0; padding: 12px; text-align: center; font-weight: 700; background: #8a1a0c; }
 
 @media (max-width: 620px) {
   .question { grid-template-columns: 1fr; gap: 9px; padding: 10px 12px; }

@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import './style.css';
 import { CASTLE_X, type Side } from '../../shared/constants.ts';
 import { aimDirection, facing, muzzle, straight, type Vec3 } from '../../shared/ballistics.ts';
+import type { ServerMessage } from '../../shared/protocol.ts';
 import { FIRST_BALL_ID, PIECES, outward } from '../../shared/castle.ts';
 import { Aiming } from './aim.ts';
 import { Sound } from './audio.ts';
 import { CameraRig } from './camera.ts';
 import { Castles, RENDER_DELAY } from './castles.ts';
+import { edition } from './edition.ts';
 import { Effects } from './effects.ts';
-import { Net } from './net.ts';
 import { Smashes } from './smash.ts';
 import { chalkDust } from './textures.ts';
 import { UI } from './ui.ts';
@@ -31,7 +32,7 @@ const rig = new CameraRig();
 const aiming = new Aiming(world.scene, canvas);
 const sound = new Sound();
 const ui = new UI(document.querySelector<HTMLElement>('#ui')!);
-const net = new Net();
+const backend = edition.createBackend();
 const insetCamera = new THREE.PerspectiveCamera(42, 1.5, 0.5, 400);
 
 let side: Side = 0;
@@ -89,6 +90,9 @@ function pan(at: Vec3) {
 }
 const loudness = (at: Vec3) => Math.min(1, 16 / Math.max(16, rig.camera.position.distanceTo(at as THREE.Vector3)) + 0.25);
 
+/** Takes a used invite code out of the address. */
+const dropInvite = () => history.replaceState(null, '', location.pathname);
+
 function toMenu(code = '') {
   clearTimers();
   endPause();
@@ -108,7 +112,7 @@ function shootEffects(shooter: Side, pos: Vec3, dir: Vec3, strong: boolean) {
   if (shooter === side) effects.shake = strong ? 1.6 : 0.7;
 }
 
-ui.send = m => { sound.unlock(); net.send(m); };
+ui.send = m => { sound.unlock(); backend.send(m); };
 ui.onKey = () => sound.key();
 ui.onNudge = (k, down) => aiming.press(k, down && aiming.active);
 ui.onToggle = what => {
@@ -116,14 +120,14 @@ ui.onToggle = what => {
   if (what === 'sound') sound.toggleSound(); else sound.toggleMusic();
   return what === 'sound' ? sound.soundOn : sound.musicOn;
 };
-ui.onLeave = () => { net.send({ t: 'leave' }); history.replaceState(null, '', '/'); toMenu(); };
+ui.onLeave = () => { backend.send({ t: 'leave' }); dropInvite(); toMenu(); };
 ui.onFire = () => {
   if (!aiming.active) return;
   turnWanted = null;
-  net.send({ t: 'fire', pitch: aiming.pitch });
+  backend.send({ t: 'fire', pitch: aiming.pitch });
   aiming.setActive(false);
   shotsFired++;
-  // Bang at once; the ball itself appears when the server confirms it.
+  // Bang at once; the ball itself appears when the battle confirms it.
   firedLocally = true;
   const dir = aimDirection(side, straight(aiming.pitch));
   shootEffects(side, muzzle(castles.pivot(side), dir), dir, power[side] > 0);
@@ -134,7 +138,7 @@ aiming.onTurn = angle => { turnWanted = angle; clack(); };
 function sendTurn(now: number) {
   if (turnWanted === null || now - lastTurnSent < 0.08) return;
   lastTurnSent = now;
-  net.send({ t: 'turn', angle: turnWanted });
+  backend.send({ t: 'turn', angle: turnWanted });
   turnWanted = null;
 }
 aiming.onChange = pitch => {
@@ -142,7 +146,7 @@ aiming.onChange = pitch => {
   castles.turrets[side].aim = pitch;
   clack();
   const now = seconds();
-  if (now - lastAimSent > 0.08) { lastAimSent = now; net.send({ t: 'aim', pitch }); }
+  if (now - lastAimSent > 0.08) { lastAimSent = now; backend.send({ t: 'aim', pitch }); }
 };
 
 castles.onTrail = at => effects.trail(at);
@@ -167,11 +171,9 @@ function tellRematch(text: string, possible = true) {
   ui.rematchNote(text, possible);
 }
 
-net.onSnapshot = (tick, angles, bodies) => { if (inBattle) castles.snapshot(tick, angles, bodies, seconds()); };
-net.accepts = type => inBattle || ['welcome', 'waiting', 'error', 'start'].includes(type);
-net.onStatus = online => ui.offline(!online);
-net.on({
-  welcome: m => { if (!m.resumed) toMenu(new URLSearchParams(location.search).get('join')?.slice(0, 4) ?? ''); },
+if (edition.pausesWhenHidden) document.addEventListener('visibilitychange', () => { if (document.hidden && inBattle) backend.send({ t: 'pause', on: true }); });
+
+const handlers: { [K in ServerMessage['t']]: (m: Extract<ServerMessage, { t: K }>) => void } = {
   waiting: m => ui.waiting(m.code),
   error: m => ui.error(m.message),
   start: m => {
@@ -190,7 +192,7 @@ net.on({
     rig.setMode('gun');
     if (arriving) rig.cut(castles);
     ui.start(side, m.names, m.cpu);
-    history.replaceState(null, '', '/');
+    dropInvite();
   },
   phase: m => {
     aiming.setActive(m.phase === 'aim');
@@ -317,7 +319,7 @@ net.on({
   },
   rematch: m => tellRematch(m.side === side ? 'Waiting for your opponent to say yes…' : 'Your opponent wants a rematch!'),
   left: () => tellRematch('Your opponent has gone. Head back to the menu for another battle.', false),
-});
+};
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -408,6 +410,14 @@ ui.setTool('sound', sound.soundOn);
 ui.setTool('music', sound.musicOn);
 ui.menu();
 rig.cut(castles);
-net.connect();
+backend.connect({
+  onReady: resumed => { ui.lost(false); if (!resumed) toMenu(new URLSearchParams(location.search).get('join')?.slice(0, 4) ?? ''); },
+  onMessage: m => {
+    // Outside a battle, drop messages that were already on their way when the player left one.
+    if (inBattle || ['waiting', 'error', 'start'].includes(m.t)) (handlers[m.t] as (m: ServerMessage) => void)(m);
+  },
+  onSnapshot: (tick, angles, bodies) => { if (inBattle) castles.snapshot(tick, angles, bodies, seconds()); },
+  onLost: () => ui.lost(true),
+});
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) Object.assign(window, { game: { castles, rig, aiming, renderer, ui, net } });
+if (import.meta.env.DEV) Object.assign(window, { game: { castles, rig, aiming, renderer, ui, backend } });

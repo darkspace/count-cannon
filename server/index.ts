@@ -4,9 +4,9 @@ import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { TICK_RATE } from '../shared/constants.ts';
+import { startClock } from '../sim/clock.ts';
+import { initPhysics } from '../sim/physics.ts';
 import { Lobby } from './lobby.ts';
-import { initPhysics } from './physics.ts';
 
 const dev = process.argv.includes('--dev');
 const port = Number(process.env.PORT ?? 3000);
@@ -35,13 +35,7 @@ setInterval(() => {
   }
 }, 8000);
 
-const step = 1000 / TICK_RATE;
-let next = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (now - next > 250) next = now - step; // After a stall, skip ahead instead of racing to catch up.
-  while (next <= now) { lobby.tick(); next += step; }
-}, 4);
+startClock(() => lobby.tick());
 
 http.listen(port, host, () => console.log(`Count Cannon is ready: http://localhost:${port}`));
 
