@@ -17,7 +17,7 @@ describe('questions', () => {
         expect(q.choices.length).toBeGreaterThanOrEqual(2);
       } else {
         expect(q.answer).toMatch(/^\d+$/);
-        expect(Number(q.answer)).toBeLessThanOrEqual(1000);
+        expect(Number(q.answer)).toBeLessThanOrEqual(q.prompt.includes('4-digit') ? 9876 : 1000);
       }
       expect(isCorrect(q, q.answer)).toBe(true);
       for (const c of q.choices ?? []) expect(c.length).toBeLessThanOrEqual(MAX_ANSWER);
@@ -66,6 +66,25 @@ describe('questions', () => {
     expect(tiny(1)).toBeGreaterThan(0.1);
     expect(tiny(1)).toBeLessThan(0.25);
     expect(tiny(2) + tiny(3)).toBe(0);
+  });
+
+  it('greatest and smallest numbers: right for every set of digits, with one more digit at each level', () => {
+    const orders = (d: string[]): string[] => (d.length < 2 ? d : d.flatMap((x, i) => orders(d.toSpliced(i, 1)).map(rest => x + rest)));
+    for (const level of [1, 2, 3] as Level[]) {
+      const list = Array.from({ length: 12000 }, () => makeQuestion('addsub', level)).filter(q => q.prompt.includes('once each'));
+      expect(list.length / 12000).toBeGreaterThan(0.1);
+      expect(list.length / 12000).toBeLessThan(0.25);
+      const kinds = new Set<string>();
+      for (const q of list) {
+        const [, most, size, kind, digits] = q.prompt.match(/^What is the (greatest|smallest) (\d)-digit (odd|even) number you can make using (.+) once each\?$/)!;
+        const all = digits!.match(/\d/g)!, fits = orders(all).filter(n => n[0] !== '0' && Number(n) % 2 === (kind === 'odd' ? 1 : 0)).map(Number);
+        expect(Number(size)).toBe(level + 1);
+        expect(new Set(all).size).toBe(level + 1);
+        expect(Number(q.answer), q.prompt).toBe(most === 'greatest' ? Math.max(...fits) : Math.min(...fits));
+        kinds.add(`${most} ${kind}`);
+      }
+      expect(kinds.size).toBe(4);
+    }
   });
 
   it('do not leak the answer to the client', () => {

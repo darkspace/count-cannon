@@ -18,6 +18,8 @@ export interface Question {
 
 type Maker = (r: Rng) => Question;
 
+const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+
 const clock = (minutes: number) => {
   const h = Math.floor(minutes / 60) % 12 || 12;
   return `${h}:${String(minutes % 60).padStart(2, '0')}`;
@@ -145,6 +147,24 @@ const addStory: Maker = r => {
   if (r() < 0.5) return { topic: 'addsub', prompt: `One wall uses ${a} stones and another uses ${b}. How many stones altogether?`, answer: String(a + b), hint: `Altogether means add: ${a} + ${b}.` };
   return { topic: 'addsub', prompt: `The castle had ${a + b} stones. ${b} were knocked down. How many still stand?`, answer: String(a), hint: `Knocked down means take away: ${a + b} − ${b}.` };
 };
+/** The greatest or smallest odd or even number that uses each digit once, such as 4321 from 1, 2, 3 and 4. */
+const makeNumber = (r: Rng, size: 2 | 3 | 4): Question => {
+  const odd = int(r, 0, 1), greatest = r() < 0.5, fits = (d: number) => d % 2 === odd;
+  // A 0 only comes up in 'greatest' questions: as it cannot go first, the hint's rule can fail for the smallest number.
+  // From three digits up there is a mix of odd and even ones, so the last digit always needs some thought.
+  let digits: number[];
+  do digits = shuffle(r, range(size === 4 && greatest ? 0 : 1, 9)).slice(0, size); while (!digits.some(fits) || (size > 2 && digits.every(fits)));
+  const up = digits.toSorted((a, b) => a - b), last = greatest ? up.find(fits)! : up.findLast(fits)!;
+  const rest = up.filter(d => d !== last);
+  if (greatest) rest.reverse();
+  const kind = odd ? 'odd' : 'even', [far, near] = greatest ? ['smallest', 'biggest'] : ['biggest', 'smallest'];
+  const end = digits.filter(fits).length > 1 ? `your ${far} ${kind} digit` : `the ${kind} digit`;
+  return {
+    topic: 'addsub', prompt: `What is the ${greatest ? 'greatest' : 'smallest'} ${size}-digit ${kind} number you can make using ${digits.slice(0, -1).join(', ')} and ${digits.at(-1)} once each?`,
+    answer: [...rest, last].join(''),
+    hint: `${odd ? 'Odd' : 'Even'} numbers end in an ${kind} digit, so put ${end} last. ${size === 2 ? 'The other one goes first.' : `Then line up the rest, ${near} first.`}`,
+  };
+};
 
 // --- Fractions ---
 
@@ -246,8 +266,6 @@ const elapsed: Maker = r => {
   };
 };
 
-const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-
 /** Fractions come under times, as sharing into equal parts is dividing. Level 1 (Starter) keeps every number under 100, with no carrying or borrowing. */
 const BANK: Record<Topic, Record<Level, Maker[]>> = {
   times: {
@@ -256,9 +274,9 @@ const BANK: Record<Topic, Record<Level, Maker[]>> = {
     3: [r => times(r, range(6, 12), 12), r => divide(r, range(6, 12), 12), missingFactor, timesTens, twoStep, shareStory, r => compareFractions(r), equivalent, r => fractionOf(r)],
   },
   addsub: {
-    1: [r => easySum(r, '+'), r => easySum(r, '−'), r => round(r, 10, 89)],
-    2: [r => add(r, 105, 490), r => subtract(r, 105, 600), r => round(r, 10), r => round(r, 100), r => missingAddend(r, 60)],
-    3: [r => add(r, 155, 499), r => subtract(r, 155, 990), r => round(r, 100), r => missingAddend(r, 300), addStory],
+    1: [r => easySum(r, '+'), r => easySum(r, '−'), r => round(r, 10, 89), r => makeNumber(r, 2)],
+    2: [r => add(r, 105, 490), r => subtract(r, 105, 600), r => round(r, 10), r => round(r, 100), r => missingAddend(r, 60), r => makeNumber(r, 3)],
+    3: [r => add(r, 155, 499), r => subtract(r, 155, 990), r => round(r, 100), r => missingAddend(r, 300), addStory, r => makeNumber(r, 4)],
   },
   measure: {
     1: [r => readClock(r), r => perimeter(r, true), r => pattern(r, [2, 5, 10], true)],

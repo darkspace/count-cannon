@@ -79,6 +79,11 @@ export class Bot {
 /** Works out "Add & subtract" questions at Starter, where a level 1 player always stays. */
 export function solve(prompt: string): number {
   const [x, y] = prompt.match(/\d+/g)!.map(Number) as [number, number];
+  if (prompt.includes('once each')) {
+    const [a, b] = prompt.match(/using (\d) and (\d)/)!.slice(1), odd = prompt.includes(' odd ');
+    const fits = [Number(a! + b!), Number(b! + a!)].filter(n => (n % 2 === 1) === odd);
+    return prompt.includes('greatest') ? Math.max(...fits) : Math.min(...fits);
+  }
   if (prompt.startsWith('Round')) return Math.floor(x / 10 + 0.5) * 10;
   return prompt.includes('−') ? x - y : x + y;
 }
