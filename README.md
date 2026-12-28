@@ -6,6 +6,13 @@ knock down the enemy cannon.
 
 **Play it now: https://darkspace.github.io/count-cannon/**
 
+| | |
+| --- | --- |
+| ![The menu: question level, topics, and who to play](screenshots/menu.jpg) | ![A picture question on the chalkboard, with the player's castle behind it](screenshots/question.jpg) |
+| Pick your questions and an opponent | Answer to load the cannon |
+| ![Looking down the cannon at the enemy castle, with a ring where the ball will land](screenshots/aim.jpg) | ![A cannonball breaking the wall, with a close-up of the target being hit](screenshots/bullseye.jpg) |
+| Turn their castle, aim and fire | Break through and hit all four targets |
+
 The same code builds two versions:
 
 | Version | Opponents | What it needs |
