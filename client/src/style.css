@@ -111,7 +111,7 @@ dd { font-weight: 700; color: var(--yellow); white-space: nowrap; }
 .key { min-height: 44px; border-radius: 9px; font-size: 1.35rem; font-weight: 700; color: var(--chalk); background: #f6f2e41f; border: 2px solid #f6f2e44d; }
 .key:hover { background: #f6f2e433; } .key:active, .key.chosen { background: var(--chalk); color: var(--board-deep); }
 .key.ok { background: var(--green); border-color: var(--green); color: #14330a; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .choices .key { position: relative; min-height: 76px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .choices .key { position: relative; min-height: 76px; }
 .choices kbd { position: absolute; top: 5px; left: 9px; font-size: .85rem; font-family: inherit; line-height: 1; color: var(--yellow); } .choices .key:active kbd, .choices .chosen kbd { color: inherit; }
 .reveal { display: grid; gap: 6px; justify-items: center; } .reveal b { font-size: 3rem; line-height: 1.2; color: var(--yellow); }
 .frac { display: inline-grid; vertical-align: middle; text-align: center; font-size: .8em; line-height: 1.15; margin-inline: .12em; } .frac i { font-style: normal; padding: 0 .25em; } .frac i + i { border-top: 2.5px solid currentColor; }
@@ -135,11 +135,11 @@ dd { font-weight: 700; color: var(--yellow); white-space: nowrap; }
 #lost { position: absolute; top: 0; inset-inline: 0; padding: 12px; text-align: center; font-weight: 700; background: #8a1a0c; }
 
 @media (max-width: 620px) {
-  .question { grid-template-columns: 1fr; gap: 9px; padding: 10px 12px; }
+  .question { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 10px 12px; }
   .aim { max-width: calc(100% - 16px); grid-template-columns: minmax(0, 1fr); } .tip { text-wrap: balance; }
   .visual { height: 88px; } .visual.tall { height: 136px; } .visual.strip { height: 60px; } .choices .tile { height: 38px; width: 38px; translate: 7px 3px; } .prompt { font-size: 1.7rem; } .prompt.long { font-size: 1.08rem; }
   /* Two rows: 1 to 6, then 7, 8, 9, 0, rub out and check. */
-  .pad { grid-template-columns: repeat(6, minmax(0, 1fr)); } .pad .key { padding: 0; } .pad .alt { order: 1; font-size: 1.05rem; } .pad .ok { order: 2; } .choices { grid-template-columns: repeat(4, 1fr); } .choices .key { min-height: 60px; font-size: 1.1rem; }
+  .pad { grid-template-columns: repeat(6, minmax(0, 1fr)); } .pad .key { padding: 0; } .pad .alt { order: 1; font-size: 1.05rem; } .pad .ok { order: 2; } .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .choices .key { min-height: 60px; padding: 0 2px; font-size: min(1.1rem, 4.5vw); }
   .menu, .results { padding: 12px 14px; gap: 10px; } .menu h1 { gap: 14px; } .menu h1 svg { height: 38px; } .results h1 svg { height: 36px; }
   .plate { padding: 6px 10px 8px; font-size: .85rem; width: calc(50% - 18px); } #hud:not([hidden]) ~ #tools { top: calc(var(--top) + 86px); } #hud:not([hidden]) ~ #screen { padding-top: calc(var(--top) + 140px); } #toast { top: calc(var(--top) + 140px); } dl { grid-template-columns: 1fr; }
 }
